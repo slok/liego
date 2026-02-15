@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liego - Lego Picture Generator</title>
+    <meta name="description" content="Browser-only Lego art generator. Convert images to Lego tile patterns, edit, and export PDF with 16x16 baseplate instructions." />
+    <meta name="theme-color" content="#111827" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Lego art planner</p>
+          <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <rect x="10" y="10" width="80" height="80" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
+              <circle cx="30" cy="30" r="8" fill="currentColor" opacity="0.9"/>
+              <circle cx="50" cy="30" r="8" fill="currentColor" opacity="0.7"/>
+              <circle cx="70" cy="30" r="8" fill="currentColor" opacity="0.5"/>
+              <circle cx="30" cy="50" r="8" fill="currentColor" opacity="0.7"/>
+              <circle cx="50" cy="50" r="8" fill="currentColor" opacity="0.5"/>
+              <circle cx="70" cy="50" r="8" fill="currentColor" opacity="0.3"/>
+              <circle cx="30" cy="70" r="8" fill="currentColor" opacity="0.5"/>
+              <circle cx="50" cy="70" r="8" fill="currentColor" opacity="0.3"/>
+              <circle cx="70" cy="70" r="8" fill="currentColor" opacity="0.15"/>
+            </svg>
+            <h1>Liego</h1>
+          </div>
+          <p class="lede">
+            Turn any photo into a Lego tile mosaic. Upload an image, pick your tile catalogs, and
+            get a buildable pattern with 16x16 baseplate instructions.
+          </p>
+        </div>
+        <div class="hero-card export-card">
+          <p class="hero-title">Export</p>
+          <div class="export-controls">
+            <div class="export-actions">
+              <button id="printPdf" class="primary has-tooltip" data-tip="Download the Lego pattern as a multi-page PDF with 16x16 baseplate instructions.">
+                <i data-lucide="file-down"></i>
+                Download PDF
+                <span class="spinner" aria-hidden="true"></span>
+              </button>
+              <button id="exportBricklink" class="ghost icon-button has-tooltip" data-tip="Export a BrickLink XML file to import as a Wanted List with exact part numbers, colors, and quantities.">
+                <i data-lucide="file-code"></i>
+                Export BrickLink XML
+              </button>
+              <button id="saveProject" class="ghost icon-button">
+                <i data-lucide="save"></i>
+                Save project
+              </button>
+              <button id="loadProject" class="ghost icon-button">
+                <i data-lucide="folder-open"></i>
+                Load project
+              </button>
+              <input id="projectFile" type="file" accept=".liego" hidden />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="panel controls" x-data="{ open: 'basic' }">
+          <div class="controls-header">
+            <div>
+              <h2>Settings</h2>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <h3 class="control-group-title">Image</h3>
+            <label id="imageUploadLabel" class="file-label has-tooltip" for="imageUpload" data-tip="Upload a local image (JPG, PNG, SVG, and more) to convert into a Lego pattern.">
+              <input id="imageUpload" type="file" accept="image/*" />
+              <i data-lucide="image"></i>
+              <span>Choose image</span>
+            </label>
+            <p></p>
+          </div>
+
+          <div class="accordion">
+            <div class="accordion-item" :class="{ open: open === 'basic' }">
+              <button class="accordion-trigger" type="button" @click="open = open === 'basic' ? null : 'basic'">
+                <span class="accordion-title">
+                  <i data-lucide="sliders"></i>
+                  Basic settings
+                </span>
+                <span class="accordion-meta">Colors & grid</span>
+              </button>
+              <div class="accordion-content" x-show="open === 'basic'" x-transition x-cloak>
+                <div class="control-group">
+                  <label class="field">
+                    <span class="has-tooltip" data-tip="Maximum number of tile colors used in the pattern.">Number of colors</span>
+                    <input id="colorLimit" type="range" min="3" max="32" value="10" />
+                    <div class="range-meta">
+                      <span id="colorLimitValue">10</span>
+                      <span class="muted">colors</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="control-group">
+                  <h4 class="control-group-title">Grid size (baseplates)</h4>
+                  <div class="three-col dimension-grid">
+                    <label class="field">
+                      <span class="has-tooltip" data-tip="Number of 16x16 baseplates across the width.">Width (plates)</span>
+                      <input id="gridWidthPlates" type="number" min="1" max="60" value="3" />
+                    </label>
+                    <label class="field">
+                      <span class="has-tooltip" data-tip="Number of 16x16 baseplates across the height.">Height (plates)</span>
+                      <input id="gridHeightPlates" type="number" min="1" max="60" value="3" />
+                    </label>
+                  </div>
+                  <div class="grid-dots-readout">
+                    <span class="muted" id="gridDotsReadout">48 x 48 dots</span>
+                  </div>
+                  <div class="inline">
+                    <label class="check has-tooltip" data-tip="Keep the original image aspect ratio when changing size.">
+                      <input id="lockAspect" type="checkbox" checked />
+                      <span>Lock aspect ratio</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item" :class="{ open: open === 'catalogs' }">
+              <button class="accordion-trigger" type="button" @click="open = open === 'catalogs' ? null : 'catalogs'">
+                <span class="accordion-title">
+                  <i data-lucide="palette"></i>
+                  Tile catalogs
+                </span>
+                <span class="accordion-meta">Color sources</span>
+              </button>
+              <div class="accordion-content" x-show="open === 'catalogs'" x-transition x-cloak>
+                <div class="control-group">
+                  <p class="hint">Select one or more catalogs. Piece counts sum across selected sets.</p>
+                  <div id="catalogList" class="catalog-list"></div>
+                  <div class="catalog-summary">
+                    <span class="muted">Available colors:</span>
+                    <strong id="availableColorCount">0</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item" :class="{ open: open === 'rendering' }">
+              <button class="accordion-trigger" type="button" @click="open = open === 'rendering' ? null : 'rendering'">
+                <span class="accordion-title">
+                  <i data-lucide="sparkles"></i>
+                  Image rendering
+                </span>
+                <span class="accordion-meta">Processing</span>
+              </button>
+              <div class="accordion-content" x-show="open === 'rendering'" x-transition x-cloak>
+                <div class="control-group">
+                  <label class="field">
+                    <span class="has-tooltip" data-tip="Adds pixel-level blending between colors for smoother gradients.">Dither strength</span>
+                    <input id="ditherStrength" type="range" min="0" max="100" value="0" />
+                    <div class="range-meta">
+                      <span id="ditherStrengthValue">0</span>
+                      <span class="muted">pixel blending</span>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span class="has-tooltip" data-tip="Adjusts overall image brightness.">Brightness</span>
+                    <input id="brightness" type="range" min="-50" max="50" value="0" />
+                    <div class="range-meta">
+                      <span id="brightnessValue">0</span>
+                      <span class="muted">% adjust</span>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span class="has-tooltip" data-tip="Adjusts contrast between light and dark areas.">Contrast</span>
+                    <input id="contrast" type="range" min="-50" max="50" value="0" />
+                    <div class="range-meta">
+                      <span id="contrastValue">0</span>
+                      <span class="muted">% adjust</span>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span class="has-tooltip" data-tip="Softens the image before color mapping.">Blur strength</span>
+                    <input id="blurStrength" type="range" min="0" max="4" value="0" step="0.5" />
+                    <div class="range-meta">
+                      <span id="blurValue">0</span>
+                      <span class="muted">px</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="control-group">
+                  <label class="check has-tooltip" data-tip="Smooths the image before color mapping.">
+                    <input id="smoothing" type="checkbox" />
+                    <span>Enable smoothing</span>
+                  </label>
+                </div>
+                <div class="control-group">
+                  <label class="field">
+                    <span class="has-tooltip" data-tip="Reserve slots for high-saturation colors.">Accent slots</span>
+                    <input id="accentSlots" type="number" min="0" max="4" value="2" />
+                    <p class="hint">Reserve colors for strong accents.</p>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item" :class="{ open: open === 'stats' }">
+              <button class="accordion-trigger" type="button" @click="open = open === 'stats' ? null : 'stats'">
+                <span class="accordion-title">
+                  <i data-lucide="ruler"></i>
+                  Build stats
+                </span>
+                <span class="accordion-meta">Plates & dots</span>
+              </button>
+              <div class="accordion-content" x-show="open === 'stats'" x-transition x-cloak>
+                <div class="control-group">
+                  <div class="size-readout">
+                    <div>
+                      <span class="muted">Total baseplates (16x16)</span>
+                      <strong id="totalPlates">0</strong>
+                    </div>
+                    <div>
+                      <span class="muted">Total dots</span>
+                      <strong id="totalDots">0</strong>
+                    </div>
+                    <div>
+                      <span class="muted">Grid dimensions</span>
+                      <strong id="gridDimensions">0 x 0</strong>
+                    </div>
+                    <div>
+                      <span class="muted has-tooltip" data-tip="Approximation based on ~0.05 € per tile/plate piece, ~3.50 € per 16x16 baseplate, and ~0.06 € per connector pin.">Est. cost <i data-lucide="info" style="width:12px;height:12px;vertical-align:middle;opacity:0.5"></i></span>
+                      <strong id="estCost">-</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+        <section class="panel preview">
+          <div class="preview-header">
+            <h2>Preview</h2>
+            <label class="switch sticky-toggle" title="Keep preview visible while scrolling">
+              <input id="stickyPreview" type="checkbox" role="switch" class="switch-input switch-input-sm" />
+              <span>Sticky</span>
+            </label>
+            <p class="hint" id="status">Upload an image to begin.</p>
+          </div>
+          <div class="canvas-stack">
+            <div>
+              <h3>Source</h3>
+              <canvas id="sourceCanvas" width="320" height="240"></canvas>
+            </div>
+            <div>
+              <h3>Lego mosaic</h3>
+              <canvas id="outputCanvas" width="320" height="240"></canvas>
+            </div>
+          </div>
+          <div class="preview-actions">
+            <button id="openManage" class="primary">Edit</button>
+          </div>
+        </section>
+
+        <section class="panel legend">
+          <div class="legend-header">
+            <h2>Legend</h2>
+          </div>
+          <div id="legendList" class="legend-list">
+            <p class="hint">Legend will populate after conversion.</p>
+          </div>
+          <div class="legend-footer">
+            <button id="mergeDuplicateColors" class="ghost icon-button" type="button">
+              <i data-lucide="git-merge"></i>
+              Merge duplicates
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <a class="footer-link" href="https://github.com/slok/liego" target="_blank" rel="noreferrer">
+          <i data-lucide="github"></i>
+          Source code
+        </a>
+        <span class="footer-divider" aria-hidden="true">•</span>
+        <a class="footer-link" href="https://slok.dev" target="_blank" rel="noreferrer">
+          <i data-lucide="user"></i>
+          Xabier Larrakoetxea
+        </a>
+      </footer>
+
+      <div class="modal" id="paletteSearchModal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="paletteSearchTitle">
+          <div class="modal-header">
+            <div>
+              <p class="eyebrow">Color search</p>
+              <h2 id="paletteSearchTitle">Replace color</h2>
+            </div>
+            <button class="ghost" id="paletteSearchClose" type="button">Close</button>
+          </div>
+          <div class="modal-body">
+            <label class="field">
+              <span>Search by name, #hex, or @BrickLink ID</span>
+              <input id="paletteSearchInput" type="text" placeholder="red, #b30006, @5" />
+            </label>
+            <div class="modal-meta">
+              <span class="hint" id="paletteSearchCount">0 matches</span>
+            </div>
+            <div class="search-results" id="paletteSearchResults"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="manageModal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">
+                <h2 id="manageTitle">Mosaic editor</h2>
+                <span class="manage-help">
+                  <i data-lucide="command"></i>
+                  <div class="manage-popover">
+                    <div class="manage-popover-title">Keybindings</div>
+                    <ul>
+                      <li><kbd class="kbd">Right click</kbd> Select color</li>
+                      <li><kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Z</kbd> Undo</li>
+                      <li><kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Shift</kbd> + <kbd class="kbd">Z</kbd> Redo</li>
+                    </ul>
+                  </div>
+                </span>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="ghost icon-button" id="manageMaximize" type="button" title="Maximize">
+                <i data-lucide="maximize-2"></i>
+              </button>
+              <button class="ghost icon-button" id="manageClose" type="button" aria-label="Close">
+                <i data-lucide="x"></i>
+              </button>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="manage-toolbar">
+              <div class="manage-modes">
+                <div role="group" class="button-group">
+                  <button id="managePick" class="ghost icon-button">
+                    <i data-lucide="pipette"></i>
+                    Pick
+                  </button>
+                  <button id="managePaint" class="ghost icon-button">
+                    <i data-lucide="paintbrush"></i>
+                    Paint
+                  </button>
+                  <button id="manageBucket" class="ghost icon-button">
+                    <i data-lucide="paint-bucket"></i>
+                    Fill
+                  </button>
+                </div>
+                <button id="manageSelect" class="ghost icon-button">
+                  <i data-lucide="palette"></i>
+                  Add color
+                </button>
+                <div role="group" class="button-group">
+                  <button id="manageUndo" class="ghost icon-button" title="Undo">
+                    <i data-lucide="undo-2"></i>
+                    Undo
+                  </button>
+                  <button id="manageRedo" class="ghost icon-button" title="Redo">
+                    <i data-lucide="redo-2"></i>
+                    Redo
+                  </button>
+                </div>
+              </div>
+              <div class="manage-selected">
+                <div id="manageSwatch" class="manage-swatch"></div>
+                <div class="manage-meta">
+                  <strong id="manageColorName">No color selected</strong>
+                  <div id="manageColorCode" class="manage-code"></div>
+                </div>
+                <span id="managePendingBadge" class="manage-badge">New</span>
+              </div>
+            </div>
+            <div class="preview-controls">
+              <label class="field">
+                <span>Zoom</span>
+                <input id="previewZoom" type="range" min="0.5" max="4" step="0.1" value="1" />
+                <div class="range-meta">
+                  <span id="previewZoomValue">1x</span>
+                  <span class="muted">preview scale</span>
+                </div>
+              </label>
+            </div>
+            <div class="preview-scroll">
+              <canvas id="manageCanvas" width="320" height="240"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="lego-colors.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.8/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+    <script src="pdf-export.js"></script>
+    <script src="app.js"></script>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  </body>
+</html>
