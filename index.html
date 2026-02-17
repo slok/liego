@@ -50,9 +50,9 @@
                 Download PDF
                 <span class="spinner" aria-hidden="true"></span>
               </button>
-              <button id="exportBricklink" class="ghost icon-button has-tooltip" data-tip="Export a BrickLink XML file to import as a Wanted List with exact part numbers, colors, and quantities.">
-                <i data-lucide="file-code"></i>
-                Export BrickLink XML
+              <button id="exportBricklink" class="ghost icon-button export-bricklink has-tooltip" data-tip="Copy BrickLink XML to clipboard — paste it into BrickLink's Wanted List import.">
+                <i data-lucide="clipboard-copy"></i>
+                Copy BrickLink XML
               </button>
               <button id="saveProject" class="ghost icon-button">
                 <i data-lucide="save"></i>
@@ -191,6 +191,14 @@
                     <div class="range-meta">
                       <span id="blurValue">0</span>
                       <span class="muted">px</span>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span class="has-tooltip" data-tip="Boosts color vividness during palette matching. Higher values prefer more saturated LEGO colors over muted ones.">Saturation boost</span>
+                    <input id="saturationBoost" type="range" min="0" max="100" value="0" />
+                    <div class="range-meta">
+                      <span id="saturationBoostValue">0</span>
+                      <span class="muted">%</span>
                     </div>
                   </label>
                 </div>

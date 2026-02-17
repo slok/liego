@@ -120,7 +120,8 @@ p {
   align-items: center;
 }
 
-.export-actions .primary {
+.export-actions .primary,
+.export-actions .export-bricklink {
   width: 100%;
   grid-column: 1 / -1;
 }
