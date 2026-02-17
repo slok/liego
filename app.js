@@ -42,6 +42,7 @@ const state = {
   brightness: 0,
   contrast: 0,
   blurStrength: 0,
+  saturationBoost: 0,
   smoothing: false,
   accentSlots: 2,
   selectedCatalogs: [...defaultSelectedCatalogs],
@@ -84,6 +85,8 @@ const elements = {
   lockAspect: document.getElementById("lockAspect"),
   blurStrength: document.getElementById("blurStrength"),
   blurValue: document.getElementById("blurValue"),
+  saturationBoost: document.getElementById("saturationBoost"),
+  saturationBoostValue: document.getElementById("saturationBoostValue"),
   smoothing: document.getElementById("smoothing"),
   accentSlots: document.getElementById("accentSlots"),
   totalPlates: document.getElementById("totalPlates"),
@@ -187,6 +190,14 @@ const labDistanceSq = (a, b) => {
   const da = a.a - b.a;
   const db = a.b - b.b;
   return dl * dl + da * da + db * db;
+};
+
+// Boost chroma (saturation) of a L*a*b* color.
+// factor: 0 = no change, 1 = double chroma.
+const boostLabChroma = (lab, factor) => {
+  if (factor <= 0) return lab;
+  const scale = 1 + factor;
+  return { l: lab.l, a: lab.a * scale, b: lab.b * scale };
 };
 
 const buildLimitedPalette = (data, paletteColors, limit, accentSlots) => {
@@ -782,6 +793,7 @@ const mapToPalette = () => {
   const totalPixels = resized.width * resized.height;
   const limitedMapped = new Uint16Array(totalPixels);
   const ditherStrength = clampNumber(state.ditherStrength, 0, 100) / 100;
+  const satBoost = clampNumber(state.saturationBoost, 0, 100) / 100;
 
   if (ditherStrength > 0) {
     const width = resized.width;
@@ -820,7 +832,7 @@ const mapToPalette = () => {
           g: clampNumber(Math.round(errG[index]), 0, 255),
           b: clampNumber(Math.round(errB[index]), 0, 255),
         };
-        const lab = rgbToLab(rgb);
+        const lab = boostLabChroma(rgbToLab(rgb), satBoost);
         let bestIndex = 0;
         let bestDistance = Infinity;
         for (let j = 0; j < limitedPalette.length; j += 1) {
@@ -850,7 +862,7 @@ const mapToPalette = () => {
       const idx = i * 4;
       const alpha = data[idx + 3];
       const rgb = { r: data[idx], g: data[idx + 1], b: data[idx + 2] };
-      const lab = rgbToLab(rgb);
+      const lab = boostLabChroma(rgbToLab(rgb), satBoost);
       let bestIndex = 0;
       let bestDistance = Infinity;
       for (let j = 0; j < limitedPalette.length; j += 1) {
@@ -960,7 +972,7 @@ const renderOutputToCanvas = (canvas, scale, { showNumbers: enableNumbers = true
 
 const renderOutput = () => {
   buildColorNumbers();
-  renderOutputToCanvas(elements.outputCanvas, 1);
+  renderOutputToCanvas(elements.outputCanvas, 1, { showNumbers: false });
   renderManagePreview();
 };
 
@@ -1417,6 +1429,7 @@ const syncStateFromInputs = () => {
   state.brightness = clampNumber(Number(elements.brightness.value) || 0, -50, 50);
   state.contrast = clampNumber(Number(elements.contrast.value) || 0, -50, 50);
   state.blurStrength = Number(elements.blurStrength.value) || 0;
+  state.saturationBoost = clampNumber(Number(elements.saturationBoost.value) || 0, 0, 100);
   state.smoothing = elements.smoothing.checked;
   state.accentSlots = clampNumber(Number(elements.accentSlots.value) || 0, 0, 4);
 
@@ -1425,6 +1438,7 @@ const syncStateFromInputs = () => {
   elements.brightnessValue.textContent = state.brightness;
   elements.contrastValue.textContent = state.contrast;
   elements.blurValue.textContent = state.blurStrength;
+  elements.saturationBoostValue.textContent = state.saturationBoost;
   updateBuildStats();
 };
 
@@ -1441,6 +1455,7 @@ const buildProjectData = (image) => {
     brightness: state.brightness,
     contrast: state.contrast,
     blurStrength: state.blurStrength,
+    saturationBoost: state.saturationBoost,
     smoothing: state.smoothing,
     accentSlots: state.accentSlots,
     hiddenColors: state.hiddenColors,
@@ -1538,6 +1553,7 @@ const applyProjectSettings = (settings) => {
   if (Number.isFinite(settings.brightness)) elements.brightness.value = settings.brightness;
   if (Number.isFinite(settings.contrast)) elements.contrast.value = settings.contrast;
   if (Number.isFinite(settings.blurStrength)) elements.blurStrength.value = settings.blurStrength;
+  if (Number.isFinite(settings.saturationBoost)) elements.saturationBoost.value = settings.saturationBoost;
   if (typeof settings.smoothing === "boolean") elements.smoothing.checked = settings.smoothing;
   if (Number.isFinite(settings.accentSlots)) elements.accentSlots.value = settings.accentSlots;
   if (Array.isArray(settings.hiddenColors)) {
@@ -1788,16 +1804,12 @@ const exportBricklinkXml = () => {
 
   const xml = `<INVENTORY>\n${items.join("\n")}\n</INVENTORY>`;
 
-  // Download as file.
-  const blob = new Blob([xml], { type: "application/xml" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "liego-bricklink-wanted.xml";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  // Copy to clipboard.
+  navigator.clipboard.writeText(xml).then(() => {
+    showToast("BrickLink XML copied to clipboard.");
+  }).catch(() => {
+    showToast("Failed to copy to clipboard.");
+  });
 };
 
 // --- Initialization ---
@@ -1923,6 +1935,14 @@ elements.blurStrength.addEventListener("input", () => {
 });
 
 elements.blurStrength.addEventListener("change", () => {
+  updateAll();
+});
+
+elements.saturationBoost.addEventListener("input", () => {
+  syncStateFromInputs();
+});
+
+elements.saturationBoost.addEventListener("change", () => {
   updateAll();
 });
 
